@@ -1,22 +1,25 @@
-# Case de Fraude: Classificação de Transações de Cartão
+# Classificação de Fraude em Transações de Cartão
 
-## O problema
-Cerca de 4% das transações de cartão são fraude. Cada fraude não detectada vira prejuízo, mas cada alarme falso gera custo de revisão e atrito com o cliente. O objetivo é **classificar cada transação como fraude ou não fraude** e **definir quanto risco aceitar**, com base em um histórico de 2025 (523.525 transações com rótulo), e depois classificar janeiro de 2026, um mês que o modelo nunca viu.
+![Python](https://img.shields.io/badge/Python-3.11-blue)
+![Pandas](https://img.shields.io/badge/Pandas-black?logo=pandas)
+![Scikit-learn](https://img.shields.io/badge/Scikit--learn-F7931E?logo=scikitlearn&logoColor=white)
+![Matplotlib](https://img.shields.io/badge/Matplotlib-11557C)
 
-## Resultado em resumo
-- O modelo final é um **gradient boosting**, com PR-AUC de **0,625** e ROC-AUC de **0,946** em dezembro (mês de teste).
-- No limiar escolhido por custo de negócio, ele pega **64% das fraudes de dezembro** (recall) e **58% dos alertas são fraude de fato** (precisão). Em novembro o recall era de 80%; a queda vem do e-commerce, onde o padrão de fraude mudou em dezembro.
-- Em janeiro de 2026, **2.634 de 44.451 transações (5,93%)** foram sinalizadas.
+## 🎯 Sobre o projeto
 
-![E-commerce, 20h–23h: taxa de fraude por mês](figures/eda_dezembro.png)
+**O problema:** Cerca de 4% das transações de cartão são fraude. Cada fraude não detectada vira prejuízo, mas cada alarme falso gera custo de revisão e atrito com o cliente. Quem opera a prevenção precisa decidir quanto risco aceitar, e não só se o modelo acerta.
 
-*A taxa de fraude no e-commerce à noite fica perto de 15% até novembro e salta para ~60% em dezembro: o padrão mudou e o modelo precisa aguentar isso.*
+**O que o projeto entrega:** Um classificador que dá uma nota de risco a cada transação e um limiar de alerta escolhido pelo custo de negócio. O modelo aprende com o histórico de 2025 (523.525 transações com rótulo) e classifica janeiro de 2026, um mês que ele nunca viu. Um uso plausível é a fila de revisão de uma equipe antifraude: o modelo prioriza o que analisar primeiro. Os dados parecem simulados e não há cliente real, então esse uso é um cenário, não um caso aplicado.
 
-![Economia líquida por limiar e curva precisão-recall](figures/limiar.png)
+**O resultado:** Gradient boosting com PR-AUC de 0,625 e ROC-AUC de 0,946 em dezembro (mês de teste). No limiar escolhido, ele pega 64% das fraudes de dezembro (recall) e 58% dos alertas são fraude de fato (precisão). Em janeiro de 2026, 2.634 de 44.451 transações (5,93%) foram sinalizadas.
 
-*O limiar de 0,27 maximiza a economia líquida (fraude evitada menos custo dos alarmes falsos), na validação de novembro.*
+**Ressalvas:** o custo de 10 por alarme falso é uma suposição, o recall caiu de 80% para 64% de novembro para dezembro porque o padrão de fraude no e-commerce mudou, e janeiro não pôde ser validado (sem rótulo). Veja Limitações.
 
-## Dados
+---
+
+## 📖 Como foi feito
+
+### Dados
 Os dados de entrada **não estão incluídos neste repositório**. O notebook espera dois arquivos CSV com as colunas abaixo; o de janeiro de 2026 é igual ao de 2025, sem a coluna `flag_fraude`.
 
 | Arquivo | Linhas | Período |
@@ -38,14 +41,25 @@ Os dados de entrada **não estão incluídos neste repositório**. O notebook es
 | `turno`, `valor_categoria`, `cidade_regiao` | versões agrupadas de hora, valor e cidade | não |
 | `score_interno`, `temperatura_celsius` | sem sinal na análise exploratória | não |
 
-## Abordagem
+### Abordagem
 1. **Exploração (2025):** hora do dia, tipo de estabelecimento, dispositivo novo e valor da compra separam fraude de compra normal; histórico do cliente, score interno, temperatura e dia da semana não. Em dezembro, a fraude no e-commerce depois das 20h passou de ~15% para ~60%.
 2. **Divisão por tempo:** treino em jan–out, validação em novembro e teste em dezembro, sem embaralhar, porque o modelo será usado em um mês futuro.
 3. **Três candidatos, mesmas variáveis, mesma métrica (PR-AUC):** regressão logística, gradient boosting (`HistGradientBoostingClassifier`) e árvore de decisão. A árvore primeiro cresce sem limite para mostrar o overfitting e depois é ajustada com `GridSearchCV` e `TimeSeriesSplit` só em jan–out.
 4. **Limiar pelo custo de negócio:** o limiar (0,27) maximiza a economia líquida: valor das fraudes pegas menos o custo dos alarmes falsos (custo assumido: 10 por alarme). Como novembro foi usado para escolhê-lo, suas métricas são otimistas; dezembro é a leitura honesta.
 5. **Modelo final:** gradient boosting retreinado com todo o 2025 e aplicado a janeiro de 2026.
 
-## Resultados
+---
+
+## 📊 Resultados
+
+![E-commerce, 20h–23h: taxa de fraude por mês](figures/eda_dezembro.png)
+
+*A taxa de fraude no e-commerce à noite fica perto de 15% até novembro e salta para ~60% em dezembro: o padrão mudou e o modelo precisa aguentar isso.*
+
+![Economia líquida por limiar e curva precisão-recall](figures/limiar.png)
+
+*O limiar de 0,27 maximiza a economia líquida (fraude evitada menos custo dos alarmes falsos), na validação de novembro.*
+
 | Modelo | PR-AUC nov (validação) | PR-AUC dez (teste) | ROC-AUC dez |
 |---|---|---|---|
 | Aleatório (referência) | 0,037 | 0,054 | 0,500 |
@@ -67,21 +81,23 @@ No limiar 0,27 (fraude como classe positiva):
 - O gradient boosting vence nos dois meses. A árvore ajustada fica 0,019 atrás em novembro e 0,041 em dezembro, ou seja, perde mais quando o padrão muda.
 - O recall cai de 0,80 para 0,64 de novembro para dezembro, principalmente no e-commerce (36,5% das fraudes pegas, contra 81,3% nos outros tipos).
 
-## Limitações
+---
+
+## ⚠️ Limitações
 - O custo de 10 por alarme falso é uma suposição; o limiar deve ser reajustado com números reais da operação.
 - O limiar foi escolhido com o modelo treinado até outubro e reaproveitado no modelo final, treinado com todo o 2025.
 - Só a árvore foi ajustada com busca em grade (e o melhor `max_depth` dela é o maior valor da grade). Os parâmetros do gradient boosting foram definidos à mão e validados em um único mês.
 - Os rótulos de janeiro são desconhecidos, então janeiro não foi validado. O modelo sinaliza pouco e-commerce às 20h–21h, exatamente onde dezembro mudou.
 - Com um ano de dados, não dá para separar sazonalidade de uma mudança pontual. Os padrões são muito limpos, o que sugere dados simulados.
 
-## Estrutura do repositório
+## 📁 Estrutura do repositório
 ```
 case_fraude.ipynb   notebook com toda a análise
 figures/            gráficos gerados pelo notebook
 requirements.txt    bibliotecas Python
 ```
 
-## Como rodar
+## ⚙️ Como rodar
 Requer Python 3.11 ou mais novo. Coloque o notebook, o `requirements.txt` e os dois CSVs na mesma pasta (uma subpasta `data` também funciona) e rode:
 
 ```
