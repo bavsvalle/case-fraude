@@ -92,20 +92,25 @@ No limiar 0,27 (fraude como classe positiva):
 
 ## 📁 Estrutura do repositório
 ```
-case_fraude.ipynb   notebook com toda a análise
-figures/            gráficos gerados pelo notebook
-requirements.txt    bibliotecas Python
+case-fraude/
+├── src/
+│   └── case_fraude.ipynb   notebook com toda a análise
+├── data/                   CSVs de entrada (não incluídos, veja Dados acima)
+├── figures/                gráficos gerados pelo notebook
+├── output/                 CSV de janeiro classificado, gerado pelo notebook
+├── requirements.txt        bibliotecas Python
+└── README.md
 ```
 
 ## ⚙️ Como rodar
-Requer Python 3.11 ou mais novo. Coloque o notebook, o `requirements.txt` e os dois CSVs na mesma pasta (uma subpasta `data` também funciona) e rode:
+Requer Python 3.11 ou mais novo. Baixe os dois CSVs e coloque-os em `data/`, na raiz do repositório (ao lado de `src/`; colocá-los junto do notebook, dentro de `src/`, também funciona) e rode:
 
 ```
-python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt && jupyter notebook case_fraude.ipynb
+python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt && jupyter notebook src/case_fraude.ipynb
 ```
 
-No Windows (PowerShell): `python -m venv .venv; .venv\Scripts\Activate.ps1; pip install -r requirements.txt; jupyter notebook case_fraude.ipynb`. Se o PowerShell bloquear a ativação, rode antes `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
+No Windows (PowerShell): `python -m venv .venv; .venv\Scripts\Activate.ps1; pip install -r requirements.txt; jupyter notebook src/case_fraude.ipynb`. Se o PowerShell bloquear a ativação, rode antes `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
 
-Rode todas as células (alguns minutos, cerca de 4 GB de memória livre). O notebook cria `figures/` e `output/`; nesta última fica o arquivo de janeiro classificado, com as colunas `fraud_probability` (nota do modelo) e `flag_fraude` (True = sinalizada).
+Rode todas as células (alguns minutos, cerca de 4 GB de memória livre). O notebook cria `figures/` e `output/` na raiz do repositório; nesta última fica o arquivo de janeiro classificado, com as colunas `fraud_probability` (nota do modelo) e `flag_fraude` (True = sinalizada).
 
 Os resultados podem variar na terceira casa decimal conforme as versões das bibliotecas. No Windows, um `RuntimeWarning` sobre o event loop pode aparecer e é inofensivo. Se acentos ou decimais ficarem errados ao abrir o CSV de saída no Excel, use Dados > De Texto/CSV (UTF-8, separador decimal: ponto).
